@@ -1,0 +1,113 @@
+// This is where I define the struct to hold the car's core structure
+// how do I want to put values inside this struct for car's property..
+// Get the car type selected on the selections module and then use based on that on add the car's property
+#[derive(Debug)]
+enum DriveTrainLayout {
+    AWD, // All wheel drive
+    RWD, // Rear wheel drive
+    FWD, // front wheel drive
+    None, // 
+}
+#[derive(Debug)]
+pub struct CarProperty {
+ engine_type: String,
+ weight: f64, // in Kg
+ peak_horsepower: f64,
+ gear_ration:f64,
+ drive_train_layout:DriveTrainLayout,
+ battery_capacity:f64,
+}
+impl CarProperty {
+ pub fn from_model(model_name:&str) -> Self {
+ match model_name {
+  "Mercedes-Benz S-Class" => Self {
+                    engine_type: String::from("3.0L Turbo Inline-6 (Mild-Hybrid)"),
+                    weight: 2150.0,
+                    peak_horsepower: 442.0,
+                    gear_ration:3.07, // standard 9G-TRONIC final drive ratio; individual gear ratios span 5.35 in 1st gear down to 0.60 in 9th gear)
+                    drive_train_layout:DriveTrainLayout::AWD, // 4MATIC 
+                    battery_capacity:0.9, // in kWh - 48 volt EQ boost mild-hybrid lithium ion battery note that the S 580e plug-in hybrid version jumps to 21.96 kWh 
+  },
+  "Mercedes-Benz C-Class" => Self { 
+          engine_type:String::from("2.0L Turbo Inline-4 Mild-Hybrid"), 
+          weight: 1735.0,
+          peak_horsepower: 255.0, //hp
+          gear_ration: 2.87, // final drive ratio
+          drive_train_layout:DriveTrainLayout::RWD,
+          battery_capacity:0.9
+},
+ "Mercedes-Benz E-Class" => Self {
+  engine_type: String::from("2.0L Turbo Inline-4 Mild-Hybrid"),
+  weight: 1905.0,
+  peak_horsepower:255.0,
+  gear_ration:3.07,
+  drive_train_layout:DriveTrainLayout::AWD,
+  battery_capacity:0.9
+ },
+ "Mercedes-Benz GLC" => Self{
+    engine_type:String::from("2.0L Turbo Inline-4 Mild-Hybrid"),
+    weight:1975.0,
+    peak_horsepower:255.0,
+    gear_ration:3.27,
+    drive_train_layout:DriveTrainLayout::AWD,
+    battery_capacity:0.9
+ },
+ "Mercedes-Benz CLA" => Self {
+          engine_type:String::from("2.0L Turbo Inline-4 Mild-Hybrid"),
+          weight:1560.0,
+          peak_horsepower:221.0,
+          gear_ration:3.46,
+          drive_train_layout:DriveTrainLayout::FWD,
+          battery_capacity:0.9
+ },
+ "BMW 3 Series" => Self {
+  engine_type: String::from("2.0L TwinPower Turbo Inline-4"),
+  weight: 1604.0,
+  peak_horsepower:255.0,
+  gear_ration:2.81,
+  drive_train_layout:DriveTrainLayout::RWD,
+  battery_capacity:0.8
+ },
+ "BMW 5 Series" => Self {
+    engine_type: String::from("2.0L TwinPower Turbo Inline-4 Mild-Hybrid"), 
+    weight:1833.0,
+    peak_horsepower:255.0,
+    gear_ration:3.08,
+    drive_train_layout:DriveTrainLayout::RWD,
+    battery_capacity:0.9     
+ },
+ "BMW X3 (Luxury SUV)" => Self {
+    engine_type: String::from("2.0L TwinPower Turbo Inline-4 Mild-Hybrid"), 
+    weight:1935.0,
+    peak_horsepower:255.0,
+    gear_ration:3.38,
+    drive_train_layout:DriveTrainLayout::AWD,
+    battery_capacity:0.9     
+ },
+ "BMW X5 (Midsize Luxury SUV)" => Self {
+    engine_type: String::from("3.0L TwinPower Turbo Inline-6 Mild-Hybrid"), 
+    weight:2200.0,
+    peak_horsepower:375.0,
+    gear_ration:3.15,
+    drive_train_layout:DriveTrainLayout::RWD,
+    battery_capacity:0.9     
+ },
+ "BMW 7 Series (Full-Size Flagship Sedan)" => Self {
+    engine_type: String::from("3.0L TwinPower Turbo Inline-6 Mild-Hybrid"), 
+    weight:2175.0,
+    peak_horsepower:375.0,
+    gear_ration:3.08,
+    drive_train_layout:DriveTrainLayout::RWD,
+    battery_capacity:0.9     
+ },
+ _ => Self {
+          engine_type:String::from("No Engine Installed"),
+          weight:0.00,
+          peak_horsepower:0.00,
+          gear_ration:0.00,
+          drive_train_layout:DriveTrainLayout::None,
+          battery_capacity:0.00
+ }
+ }
+}
+}

@@ -1,6 +1,11 @@
-mod terminal_ui;
-use crate::terminal_ui::ui::run_menu;
+mod selections;
+mod properties;
+use crate::properties::property_structure::CarProperty;
+use crate::selections::ui::run_menu;
 fn main() {
     println!("Beginning of the automobile telementary system!");
-    run_menu();
+   if let Some(selected_model) =  run_menu(){
+   let car_model =  CarProperty::from_model(&selected_model);
+   println!("{:#?}", car_model);
+   }
 }
