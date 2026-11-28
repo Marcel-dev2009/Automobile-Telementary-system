@@ -1,0 +1,25 @@
+Car models and their engine 
+
+Mercedes-Benz
+
+• Mercedes-Benz S-Class: 3.0L Turbo Inline-6 (Mild-Hybrid)
+• Mercedes-Benz C-Class: 2.0L Turbo Inline-4 (Mild-Hybrid)
+• Mercedes-Benz E-Class: 2.0L Turbo Inline-4 (Mild-Hybrid)
+• Mercedes-Benz GLC: 2.0L Turbo Inline-4 (Mild-Hybrid)
+• Mercedes-Benz CLA: 2.0L Turbo Inline-4 (Mild-Hybrid)
+
+BMW
+
+• BMW 3 Series: 2.0L TwinPower Turbo Inline-4
+• BMW 5 Series: 2.0L TwinPower Turbo Inline-4 (Mild-Hybrid)
+• BMW X3: 2.0L TwinPower Turbo Inline-4 (Mild-Hybrid)
+• BMW X5: 3.0L TwinPower Turbo Inline-6 (Mild-Hybrid)
+• BMW 7 Series: 3.0L TwinPower Turbo Inline-6 (Mild-Hybrid)
+
+
+// Workflow 
+// Configure rattatui ui
+// after selcting a particular car model
+
+// use inquire to ask if we should start car or off 
+// this should be a loop that after every 10 minutes prints out an option for us to idle the car

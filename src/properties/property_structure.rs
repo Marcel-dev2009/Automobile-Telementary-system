@@ -1,6 +1,4 @@
-// This is where I define the struct to hold the car's core structure
-// how do I want to put values inside this struct for car's property..
-// Get the car type selected on the selections module and then use based on that on add the car's property
+use inquire::{InquireError, Select};
 #[derive(Debug)]
 enum DriveTrainLayout {
     AWD, // All wheel drive
@@ -21,12 +19,12 @@ impl CarProperty {
  pub fn from_model(model_name:&str) -> Self {
  match model_name {
   "Mercedes-Benz S-Class" => Self {
-                    engine_type: String::from("3.0L Turbo Inline-6 (Mild-Hybrid)"),
-                    weight: 2150.0,
-                    peak_horsepower: 442.0,
-                    gear_ration:3.07, // standard 9G-TRONIC final drive ratio; individual gear ratios span 5.35 in 1st gear down to 0.60 in 9th gear)
-                    drive_train_layout:DriveTrainLayout::AWD, // 4MATIC 
-                    battery_capacity:0.9, // in kWh - 48 volt EQ boost mild-hybrid lithium ion battery note that the S 580e plug-in hybrid version jumps to 21.96 kWh 
+      engine_type: String::from("3.0L Turbo Inline-6 (Mild-Hybrid)"),
+      weight: 2150.0,
+      peak_horsepower: 442.0,
+      gear_ration:3.07, // standard 9G-TRONIC final drive ratio; individual gear ratios span 5.35 in 1st gear down to 0.60 in 9th gear)
+      drive_train_layout:DriveTrainLayout::AWD, // 4MATIC 
+      battery_capacity:0.9, // in kWh - 48 volt EQ boost mild-hybrid lithium ion battery note that the S 580e plug-in hybrid version jumps to 21.96 kWh 
   },
   "Mercedes-Benz C-Class" => Self { 
           engine_type:String::from("2.0L Turbo Inline-4 Mild-Hybrid"), 
@@ -109,5 +107,23 @@ impl CarProperty {
           battery_capacity:0.00
  }
  }
+ // after using a car model, I think here's the good place to ask the question
+ // because we already know the model we're working with I think here's a good point
+
 }
 }
+
+/* pub struct TelementaryState {
+ speed_mps: f64,
+ current_gear:u8, // moves from 1 up to 8 or 9
+ rpm: f64,
+ wheel_torque:[f64; 4],
+ tyre_pressure:[f64; 4], // considers all four tyres starting from idle point
+ battery_soc: f64,
+ elapsed_time:f64, // in seconds, this helps me calculate accerlation curve 
+}
+impl TelementaryState {
+    fn tick(&mut self, car:&CarProperty, throttle:f64, steering:f64, dt:f64 ) {
+    // where dt is the base time = 0.1 seconds 
+    }
+} */
