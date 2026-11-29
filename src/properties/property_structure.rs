@@ -1,4 +1,6 @@
 use inquire::{InquireError, Select};
+
+use crate::selections::tui::run_menu;
 #[derive(Debug)]
 enum DriveTrainLayout {
     AWD, // All wheel drive
@@ -11,6 +13,7 @@ pub struct CarProperty {
  engine_type: String,
  weight: f64, // in Kg
  peak_horsepower: f64,
+ idle_rpm:f64,
  gear_ration:f64,
  drive_train_layout:DriveTrainLayout,
  battery_capacity:f64,
@@ -22,6 +25,7 @@ impl CarProperty {
       engine_type: String::from("3.0L Turbo Inline-6 (Mild-Hybrid)"),
       weight: 2150.0,
       peak_horsepower: 442.0,
+      idle_rpm: 650.0,
       gear_ration:3.07, // standard 9G-TRONIC final drive ratio; individual gear ratios span 5.35 in 1st gear down to 0.60 in 9th gear)
       drive_train_layout:DriveTrainLayout::AWD, // 4MATIC 
       battery_capacity:0.9, // in kWh - 48 volt EQ boost mild-hybrid lithium ion battery note that the S 580e plug-in hybrid version jumps to 21.96 kWh 
@@ -30,6 +34,7 @@ impl CarProperty {
           engine_type:String::from("2.0L Turbo Inline-4 Mild-Hybrid"), 
           weight: 1735.0,
           peak_horsepower: 255.0, //hp
+              idle_rpm: 600.0,
           gear_ration: 2.87, // final drive ratio
           drive_train_layout:DriveTrainLayout::RWD,
           battery_capacity:0.9
@@ -38,7 +43,9 @@ impl CarProperty {
   engine_type: String::from("2.0L Turbo Inline-4 Mild-Hybrid"),
   weight: 1905.0,
   peak_horsepower:255.0,
+      idle_rpm: 600.0,
   gear_ration:3.07,
+
   drive_train_layout:DriveTrainLayout::AWD,
   battery_capacity:0.9
  },
@@ -46,6 +53,7 @@ impl CarProperty {
     engine_type:String::from("2.0L Turbo Inline-4 Mild-Hybrid"),
     weight:1975.0,
     peak_horsepower:255.0,
+        idle_rpm: 600.0,
     gear_ration:3.27,
     drive_train_layout:DriveTrainLayout::AWD,
     battery_capacity:0.9
@@ -54,6 +62,7 @@ impl CarProperty {
           engine_type:String::from("2.0L Turbo Inline-4 Mild-Hybrid"),
           weight:1560.0,
           peak_horsepower:221.0,
+              idle_rpm: 600.0,
           gear_ration:3.46,
           drive_train_layout:DriveTrainLayout::FWD,
           battery_capacity:0.9
@@ -62,6 +71,7 @@ impl CarProperty {
   engine_type: String::from("2.0L TwinPower Turbo Inline-4"),
   weight: 1604.0,
   peak_horsepower:255.0,
+      idle_rpm: 600.0,
   gear_ration:2.81,
   drive_train_layout:DriveTrainLayout::RWD,
   battery_capacity:0.8
@@ -70,6 +80,7 @@ impl CarProperty {
     engine_type: String::from("2.0L TwinPower Turbo Inline-4 Mild-Hybrid"), 
     weight:1833.0,
     peak_horsepower:255.0,
+        idle_rpm: 620.0,
     gear_ration:3.08,
     drive_train_layout:DriveTrainLayout::RWD,
     battery_capacity:0.9     
@@ -78,6 +89,7 @@ impl CarProperty {
     engine_type: String::from("2.0L TwinPower Turbo Inline-4 Mild-Hybrid"), 
     weight:1935.0,
     peak_horsepower:255.0,
+        idle_rpm: 620.0,
     gear_ration:3.38,
     drive_train_layout:DriveTrainLayout::AWD,
     battery_capacity:0.9     
@@ -86,6 +98,7 @@ impl CarProperty {
     engine_type: String::from("3.0L TwinPower Turbo Inline-6 Mild-Hybrid"), 
     weight:2200.0,
     peak_horsepower:375.0,
+        idle_rpm: 800.0,
     gear_ration:3.15,
     drive_train_layout:DriveTrainLayout::RWD,
     battery_capacity:0.9     
@@ -94,6 +107,7 @@ impl CarProperty {
     engine_type: String::from("3.0L TwinPower Turbo Inline-6 Mild-Hybrid"), 
     weight:2175.0,
     peak_horsepower:375.0,
+        idle_rpm: 850.0,
     gear_ration:3.08,
     drive_train_layout:DriveTrainLayout::RWD,
     battery_capacity:0.9     
@@ -102,6 +116,7 @@ impl CarProperty {
           engine_type:String::from("No Engine Installed"),
           weight:0.00,
           peak_horsepower:0.00,
+              idle_rpm: 0.0,
           gear_ration:0.00,
           drive_train_layout:DriveTrainLayout::None,
           battery_capacity:0.00
@@ -113,17 +128,36 @@ impl CarProperty {
 }
 }
 
-/* pub struct TelementaryState {
- speed_mps: f64,
- current_gear:u8, // moves from 1 up to 8 or 9
- rpm: f64,
- wheel_torque:[f64; 4],
- tyre_pressure:[f64; 4], // considers all four tyres starting from idle point
- battery_soc: f64,
- elapsed_time:f64, // in seconds, this helps me calculate accerlation curve 
+#[derive(Debug)]
+pub struct TelementaryState {
+ pub speed_mps: f64,
+ pub current_gear:u8, // moves from 1 up to 8 or 9
+ pub rpm: f64,
+ pub wheel_torque:[f64; 4],
+ pub  tyre_pressure:[f64; 4], // considers all four tyres starting from idle point
+ pub battery_soc: f64,
+ pub elapsed_time:f64, // in seconds, this helps me calculate accerlation curve 
 }
 impl TelementaryState {
-    fn tick(&mut self, car:&CarProperty, throttle:f64, steering:f64, dt:f64 ) {
-    // where dt is the base time = 0.1 seconds 
-    }
-} */
+   pub fn new (car:&CarProperty) -> Self {
+    Self { 
+      speed_mps: 0.0,
+      current_gear: 1,
+      rpm: car.idle_rpm, 
+      wheel_torque: [0.0; 4], 
+      tyre_pressure: [33.0; 4],
+      battery_soc: 95.0,    
+      elapsed_time: 0.00,
+          
+      }
+   }
+   pub fn idle_tick(&mut self, dt:f64){
+      self.elapsed_time += dt;
+      self.rpm = (self.elapsed_time * 6.0).sin() * 8.0;
+      self.speed_mps = 0.00;
+   }
+   /*  fn tick(&mut self, car:&CarProperty, throttle:f64, steering:f64, dt:f64 ) {
+    // where dt is the base time = 0.1 seconds
+    
+    } */
+}

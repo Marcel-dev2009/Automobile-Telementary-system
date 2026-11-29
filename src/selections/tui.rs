@@ -1,13 +1,14 @@
 
 use inquire::{InquireError, Select};
-use crate::selections::terminal_theme::_burgundy_theme;
+use crate::{properties::property_structure::{CarProperty, TelementaryState}, selections::terminal_theme::_burgundy_theme};
 use std::time::Duration;
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::style::{Color, Modifier, Style};
 use crossterm::event::{self, Event::{self}, KeyCode, KeyEventKind};
 use ratatui::{
     layout::{Constraint, Direction, Layout},
-    widgets::{Block, Paragraph},
+    widgets::{Block, Paragraph, },
 };
+const MAX_RPM:f64 = 7500.0;
 pub enum CarMode {
     Driving,
     Idle,
@@ -49,7 +50,7 @@ pub fn choose_mercedes_model() -> Result<String, InquireError>{
      Ok(result.to_string())
     }
 
-pub fn launch_ratatui(mode:CarMode){
+pub fn launch_ratatui(mode:CarMode, model:&CarProperty, telemetry:&TelementaryState){
  let mut terminal = ratatui::init();
  loop {
      terminal
@@ -57,6 +58,7 @@ pub fn launch_ratatui(mode:CarMode){
       let screen_area = frame.area();
       let burgundy = Style::default().fg(Color::Rgb(153, 27, 54,));
       let cyan_text = Style::default().fg(Color::Cyan);
+      // Base Split
       let chunks = Layout::default()
       .direction(Direction::Vertical)
       .constraints([
@@ -64,54 +66,96 @@ pub fn launch_ratatui(mode:CarMode){
         Constraint::Min(0),
         Constraint::Length(3),
       ]).split(screen_area);
+      // Middle Split
          let middle_chunk = Layout::default()
      .direction(Direction::Horizontal).constraints([
       Constraint::Percentage(50),
-      Constraint::Percentage(50),
+      Constraint::Percentage(25),
+      Constraint::Percentage(25),
      ]).split(chunks[1]);
+     // Left row split
      let left_row = Layout::default()
      .direction(Direction::Vertical)
      .constraints([
       Constraint::Percentage(33), // speed
       Constraint::Percentage(33),  // rpm
-      Constraint::Percentage(34), //battery-life Informatics
+      Constraint::Percentage(34), //battery-life Informatics split middle chunks 2
     ]).split(middle_chunk[0]);
+  // Right row split
+  let guage_split = Layout::default()
+  .direction(Direction::Vertical)
+  .constraints([
+    Constraint::Percentage(50),
+    Constraint::Percentage(50)
+  ]).split(middle_chunk[2]);
+  // center row split
+  let acc_diff_split = Layout::default()
+  .direction(Direction::Vertical)
+  .constraints([
+    Constraint::Percentage(50),
+    Constraint::Percentage(50),
+  ]).split(middle_chunk[1]);
       // Widgets 
-      let rpm = Paragraph::new("RPM GUAGE").style(cyan_text)
-      .block(Block::bordered().title("RPM").border_style(burgundy));
+      let ratio = (telemetry.rpm / MAX_RPM).clamp(0.0, 1.0);
+      let rpm = Gauge::default().block(Block::default().title("RPM Guage"))
+      .gauge_style(
+        Style::default()
+        .fg(Color::Green)
+        .bg(Color::Red)
+         .add_modifier(Modifier::BOLD),
+          ).use_unicode(true)
+          .ratio(ratio)
+          .label( format!("{:.0} / {:.0} RPM", telemetry.rpm, MAX_RPM));
+
+    
       let speed_guage = Paragraph::new("SPEED GUAGE")
       .style(cyan_text)
       .block(Block::bordered().title("SPEED").border_style(burgundy));
       let battery_life = Paragraph::new("BATTERY_CAPACITY")
       .style(cyan_text)
-      .block(Block::bordered().title("BATTERY").border_style(burgundy));
+      .block(Block::bordered().title("BATTERY AND TYRE PRESSURE (PSI)").border_style(burgundy));
       let header = Paragraph::new("AUTOMOBILE TELEMENTARY SYSTEM")
       .style(cyan_text)
       .block(Block::bordered().title("Header").border_style(burgundy));
-
+/* 
       let info_body = match mode {
         CarMode::Driving => "INFO: CAR IS ON DRIVE MODE",
         CarMode::Idle => "INFO: CAR MODE IS ON IDLE MODE",
-      };  
+      };   */
       let acceleration_header = Paragraph::new("ACCELERATION CURVES AND DIFFRENTIAL")
       .style(cyan_text)
       .block(Block::bordered().title("Accleration and torque difffrentials").border_style(burgundy));
       let guage_header = Paragraph::new("GUAGE HEADER")
       .style(cyan_text)
       .block(Block::bordered().title("Guage Header").border_style(burgundy));
-      let body_text = Paragraph::new(info_body)
+  /*     let body_text = Paragraph::new(info_body)
       .style(cyan_text)
-      .block(Block::bordered().title("Live Telemetry").border_style(burgundy));
+      .block(Block::bordered().title("Live Telemetry").border_style(burgundy)); */
       let footer = Paragraph::new("press [q] to stop execution and return to car mode").block(Block::bordered().title("Controls")); 
-     
+     let temperature_guage = Paragraph::new("Temperature guage")
+     .style(cyan_text)
+     .block(Block::bordered().border_style(burgundy).title("Temperature guage"));
+     let fuel_guage= Paragraph::new("Fuel guage")
+     .style(cyan_text)
+     .block(Block::bordered().border_style(burgundy).title("Fuel guage"));
+     let acc_curve= Paragraph::new("Accleration curve")
+     .style(cyan_text)
+     .block(Block::bordered().border_style(burgundy).title("Accleration curve"));
+     let diffrential_vectoring= Paragraph::new("Vector Difffrentials")
+     .style(cyan_text)
+     .block(Block::bordered().border_style(burgundy).title("Accleration curve"));
       frame.render_widget(header, chunks[0]);
-      frame.render_widget(body_text, chunks[1]);
+      // frame.render_widget(body_text, chunks[1]);
       frame.render_widget(footer, chunks[2]);
       frame.render_widget(rpm, left_row[0]);
       frame.render_widget(speed_guage, left_row[1]);
-      frame.render_widget(guage_header, middle_chunk[0]);
+      frame.render_widget(guage_header, middle_chunk[2]);
       frame.render_widget(acceleration_header, middle_chunk[1]);
       frame.render_widget(battery_life, left_row[2]);
+      frame.render_widget(temperature_guage, guage_split[0]);
+      frame.render_widget(fuel_guage, guage_split[1]);
+      frame.render_widget(acc_curve, acc_diff_split[0]);
+      frame.render_widget(diffrential_vectoring, acc_diff_split[1]);
      }).expect("Failed to draw frames");
   
      if event::poll(Duration::from_millis(100)).unwrap_or(false){

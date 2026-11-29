@@ -23,3 +23,61 @@ BMW
 
 // use inquire to ask if we should start car or off 
 // this should be a loop that after every 10 minutes prints out an option for us to idle the car
+
+
+
+
+use std::f64::consts::PI;
+use ratatui::{
+    layout::Rect,
+    style::Color,
+    symbols::Marker,
+    widgets::{
+        canvas::{Canvas, Line},
+        Block, Borders,
+    },
+    Frame,
+};
+
+fn render_arc_tachometer(frame: &mut Frame, area: Rect, rpm: f64, max_rpm: f64) {
+    let ratio = (rpm / max_rpm).clamp(0.0, 1.0);
+    // Sweep from PI (left, 0 RPM) to 0.0 (right, max RPM)
+    let angle = PI * (1.0 - ratio);
+
+    let canvas = Canvas::default()
+        .block(Block::default().title("Tachometer").borders(Borders::ALL))
+        .marker(Marker::Braille) // High-res dots for smooth curves
+        .x_bounds([-1.2, 1.2])
+        .y_bounds([-0.2, 1.2])
+        .paint(move |ctx| {
+            // 1. Draw the outer semicircular arc (36 line segments)
+            let steps = 36;
+            for i in 0..steps {
+                let a1 = PI * (1.0 - i as f64 / steps as f64);
+                let a2 = PI * (1.0 - (i + 1) as f64 / steps as f64);
+                let color = if i > 28 { Color::Red } else { Color::Cyan }; // Redline zone
+
+                ctx.draw(&Line {
+                    x1: a1.cos(),
+                    y1: a1.sin(),
+                    x2: a2.cos(),
+                    y2: a2.sin(),
+                    color,
+                });
+            }
+
+            // 2. Draw the moving needle from center (0, 0)
+            ctx.draw(&Line {
+                x1: 0.0,
+                y1: 0.0,
+                x2: 0.85 * angle.cos(),
+                y2: 0.85 * angle.sin(),
+                color: Color::Yellow,
+            });
+
+            // 3. Digital readout below the needle pivot
+            ctx.print(-0.35, -0.15, format!("{:.0} RPM", rpm));
+        });
+
+    frame.render_widget(canvas, area);
+}
