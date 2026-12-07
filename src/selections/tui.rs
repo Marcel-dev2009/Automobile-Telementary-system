@@ -2,13 +2,14 @@
 use inquire::{InquireError, Select};
 use crate::{properties::property_structure::{CarProperty, TelementaryState}, selections::terminal_theme::_burgundy_theme};
 use std::time::Duration;
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::{style::{Color, Style}, symbols::Marker};
+
 use crossterm::event::{self, Event::{self}, KeyCode, KeyEventKind};
 use ratatui::{
     layout::{Constraint, Direction, Layout},
-    widgets::{Block, Paragraph, },
+    widgets::{Block, Paragraph, canvas::{Canvas, Line}},
 };
-const MAX_RPM:f64 = 7500.0;
+// const MAX_RPM:f64 = 7500.0;
 pub enum CarMode {
     Driving,
     Idle,
@@ -96,24 +97,28 @@ pub fn launch_ratatui(mode:CarMode, model:&CarProperty, telemetry:&TelementarySt
     Constraint::Percentage(50),
   ]).split(middle_chunk[1]);
       // Widgets 
-      let ratio = (telemetry.rpm / MAX_RPM).clamp(0.0, 1.0);
-      let rpm = Gauge::default().block(Block::default().title("RPM Guage"))
-      .gauge_style(
-        Style::default()
-        .fg(Color::Green)
-        .bg(Color::Red)
-         .add_modifier(Modifier::BOLD),
-          ).use_unicode(true)
-          .ratio(ratio)
-          .label( format!("{:.0} / {:.0} RPM", telemetry.rpm, MAX_RPM));
-
-    
+      /* let ratio = (telemetry.rpm / MAX_RPM).clamp(0.0, 1.0); */
+      let rpm = Canvas::default()
+      .marker(Marker::Braille)
+      .x_bounds([-50.0, 50.0])
+      .y_bounds([-10.0, 50.0])
+      .paint(|ctx| {
+        ctx.draw(&Line {
+          x1:-20.0,
+          y1:0.00,
+          x2:20.0,
+          y2:0.0,
+          color: Color::Rgb(128, 0, 32),
+        })
+      });
       let speed_guage = Paragraph::new("SPEED GUAGE")
       .style(cyan_text)
       .block(Block::bordered().title("SPEED").border_style(burgundy));
+
       let battery_life = Paragraph::new("BATTERY_CAPACITY")
       .style(cyan_text)
       .block(Block::bordered().title("BATTERY AND TYRE PRESSURE (PSI)").border_style(burgundy));
+
       let header = Paragraph::new("AUTOMOBILE TELEMENTARY SYSTEM")
       .style(cyan_text)
       .block(Block::bordered().title("Header").border_style(burgundy));
@@ -122,25 +127,20 @@ pub fn launch_ratatui(mode:CarMode, model:&CarProperty, telemetry:&TelementarySt
         CarMode::Driving => "INFO: CAR IS ON DRIVE MODE",
         CarMode::Idle => "INFO: CAR MODE IS ON IDLE MODE",
       };   */
-      let acceleration_header = Paragraph::new("ACCELERATION CURVES AND DIFFRENTIAL")
+      let acceleration_header = Paragraph::new("Acceleration Curve")
       .style(cyan_text)
       .block(Block::bordered().title("Accleration and torque difffrentials").border_style(burgundy));
-      let guage_header = Paragraph::new("GUAGE HEADER")
-      .style(cyan_text)
-      .block(Block::bordered().title("Guage Header").border_style(burgundy));
   /*     let body_text = Paragraph::new(info_body)
       .style(cyan_text)
       .block(Block::bordered().title("Live Telemetry").border_style(burgundy)); */
       let footer = Paragraph::new("press [q] to stop execution and return to car mode").block(Block::bordered().title("Controls")); 
+
      let temperature_guage = Paragraph::new("Temperature guage")
      .style(cyan_text)
      .block(Block::bordered().border_style(burgundy).title("Temperature guage"));
      let fuel_guage= Paragraph::new("Fuel guage")
      .style(cyan_text)
      .block(Block::bordered().border_style(burgundy).title("Fuel guage"));
-     let acc_curve= Paragraph::new("Accleration curve")
-     .style(cyan_text)
-     .block(Block::bordered().border_style(burgundy).title("Accleration curve"));
      let diffrential_vectoring= Paragraph::new("Vector Difffrentials")
      .style(cyan_text)
      .block(Block::bordered().border_style(burgundy).title("Accleration curve"));
@@ -149,12 +149,10 @@ pub fn launch_ratatui(mode:CarMode, model:&CarProperty, telemetry:&TelementarySt
       frame.render_widget(footer, chunks[2]);
       frame.render_widget(rpm, left_row[0]);
       frame.render_widget(speed_guage, left_row[1]);
-      frame.render_widget(guage_header, middle_chunk[2]);
       frame.render_widget(acceleration_header, middle_chunk[1]);
       frame.render_widget(battery_life, left_row[2]);
       frame.render_widget(temperature_guage, guage_split[0]);
       frame.render_widget(fuel_guage, guage_split[1]);
-      frame.render_widget(acc_curve, acc_diff_split[0]);
       frame.render_widget(diffrential_vectoring, acc_diff_split[1]);
      }).expect("Failed to draw frames");
   
