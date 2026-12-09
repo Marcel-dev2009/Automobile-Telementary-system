@@ -1,20 +1,22 @@
 
 use inquire::{InquireError, Select};
 use crate::{properties::property_structure::{CarProperty, TelementaryState}, selections::terminal_theme::_burgundy_theme};
-use std::time::Duration;
+use std::{time::Duration, vec};
 use ratatui::{style::{Color, Style}, symbols::Marker};
-
+use std::f64::consts::PI;
 use crossterm::event::{self, Event::{self}, KeyCode, KeyEventKind};
 use ratatui::{
     layout::{Constraint, Direction, Layout},
-    widgets::{Block, Paragraph, canvas::{Canvas, Line}},
+    widgets::{Block, Paragraph, canvas::{Canvas, Line, Points}},
 };
-// const MAX_RPM:f64 = 7500.0;
+
 pub enum CarMode {
     Driving,
     Idle,
 }
 pub fn run_menu () -> Option<String>{
+
+  
 let parent_companies:Vec<&str> = vec!["Mercedes-Benz","Bayerische Motoren Werke"];
 
  let result: Result<&str, inquire::InquireError> = Select::new("Choose Parent Company!", parent_companies).with_render_config(_burgundy_theme()).prompt();
@@ -98,6 +100,19 @@ pub fn launch_ratatui(mode:CarMode, model:&CarProperty, telemetry:&TelementarySt
   ]).split(middle_chunk[1]);
       // Widgets 
       /* let ratio = (telemetry.rpm / MAX_RPM).clamp(0.0, 1.0); */
+       let ratio = 0.75;
+       let angle = PI * (1.0 - 0.75);
+       let radius = 25.0;
+       let tip_x = radius * angle.cos();
+       let tip_y = radius * angle.sin();
+       let mut curve_dot = Vec::new();
+       for step in 0..=50 {
+        let progress = step as f64 / 50.0;
+        let theta = PI * progress;
+        let dot_x = 30.0 * theta.cos();
+        let dot_y = 30.0 * theta.sin();
+        curve_dot.push((dot_x, dot_y)); // we're pushing a tuple into the vector
+       }
       let rpm = Canvas::default()
       .marker(Marker::Braille)
       .x_bounds([-50.0, 50.0])
@@ -109,7 +124,19 @@ pub fn launch_ratatui(mode:CarMode, model:&CarProperty, telemetry:&TelementarySt
           x2:20.0,
           y2:0.0,
           color: Color::Rgb(128, 0, 32),
-        })
+        });
+        ctx.draw(&Line {
+          x1:0.0,
+          y1:0.0,
+          x2:tip_x,
+          y2:tip_y,
+          color: Color::Green
+        });
+        ctx.draw(&Points {
+          coords: &curve_dot,
+          color:Color::LightRed
+        });
+        
       });
       let speed_guage = Paragraph::new("SPEED GUAGE")
       .style(cyan_text)
