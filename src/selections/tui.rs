@@ -14,6 +14,7 @@ pub enum CarMode {
     Driving,
     Idle,
 }
+const MAX_RPM:f64 = 7500.0;
 pub fn run_menu () -> Option<String>{
 
   
@@ -99,29 +100,28 @@ pub fn launch_ratatui(mode:CarMode, model:&CarProperty, telemetry:&TelementarySt
     Constraint::Percentage(50),
   ]).split(middle_chunk[1]);
       // Widgets 
-      /* let ratio = (telemetry.rpm / MAX_RPM).clamp(0.0, 1.0); */
-       let ratio = 0.75;
-       let angle = PI * (1.0 - 0.75);
+      let ratio: f64 = (telemetry.rpm / MAX_RPM).clamp(0.00, 1.00);
+       let angle = PI * (1.00 - ratio);
        let radius = 25.0;
        let tip_x = radius * angle.cos();
        let tip_y = radius * angle.sin();
-       let mut curve_dot = Vec::new();
-       for step in 0..=50 {
-        let progress = step as f64 / 50.0;
-        let theta = PI * progress;
-        let dot_x = 30.0 * theta.cos();
-        let dot_y = 30.0 * theta.sin();
-        curve_dot.push((dot_x, dot_y)); // we're pushing a tuple into the vector
+       let mut thick_arc = Vec::new();
+       for r in [26.0, 27.0, 28.0, 29.0, 30.0] {
+        for step in 0..=150 {
+          let progress = step as f64 / 150.0;
+          let theta = PI * progress;
+           thick_arc.push((r * theta.cos(), r * theta.sin()));
+        }
        }
       let rpm = Canvas::default()
-      .marker(Marker::Braille)
+      .marker(Marker::HalfBlock)
       .x_bounds([-50.0, 50.0])
       .y_bounds([-10.0, 50.0])
       .paint(|ctx| {
         ctx.draw(&Line {
-          x1:-20.0,
+          x1:-30.0,
           y1:0.00,
-          x2:20.0,
+          x2:30.0,
           y2:0.0,
           color: Color::Rgb(128, 0, 32),
         });
@@ -133,11 +133,20 @@ pub fn launch_ratatui(mode:CarMode, model:&CarProperty, telemetry:&TelementarySt
           color: Color::Green
         });
         ctx.draw(&Points {
-          coords: &curve_dot,
+          coords: &thick_arc,
           color:Color::LightRed
         });
-        
+       /*   for y_offset in [-1.0, 0.0, 1.0]{
+         ctx.draw( &Line {
+          x1: -30.0,
+          y1:y_offset,
+          x2: 30.00,
+          y2: y_offset,
+          color: Color::DarkGray,
+         }); */
+       
       });
+      
       let speed_guage = Paragraph::new("SPEED GUAGE")
       .style(cyan_text)
       .block(Block::bordered().title("SPEED").border_style(burgundy));
