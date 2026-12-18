@@ -16,9 +16,9 @@ fn main() {
     match result {
         Ok(res) => {
         if res == "Start Engine" {
-        launch_ratatui(CarMode::Driving, &car_model, &mut telemetry);
+        launch_ratatui(CarMode::Driving,  &mut telemetry);
         } else if res == "Idle Car" {
-        launch_ratatui(CarMode::Idle, &car_model, &mut telemetry);
+        launch_ratatui(CarMode::Idle,  &mut telemetry);
         } else if res == "Exit" {
             break;
         }
