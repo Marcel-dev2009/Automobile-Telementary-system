@@ -3,7 +3,7 @@ mod properties;
 use inquire::{InquireError, Select};
 use crate::properties::property_structure::{CarProperty, TelementaryState};
 use crate::selections::tui::{run_menu, launch_ratatui, CarMode};
-
+pub const MAX_RPM:f64 = 7500.0;
 fn main() {
    println!("Beginning of the automobile telementary system!");
    if let Some(selected_model) =  run_menu(){

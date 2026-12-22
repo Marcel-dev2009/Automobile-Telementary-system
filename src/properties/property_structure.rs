@@ -1,6 +1,6 @@
-use inquire::{InquireError, Select};
-
-use crate::selections::tui::run_menu;
+use std::time::Duration;
+use crate::{MAX_RPM};
+use crossterm::event::{self, Event, KeyCode, KeyEventKind};
 #[derive(Debug)]
 enum DriveTrainLayout {
     AWD, // All wheel drive
@@ -62,7 +62,7 @@ impl CarProperty {
           engine_type:String::from("2.0L Turbo Inline-4 Mild-Hybrid"),
           weight:1560.0,
           peak_horsepower:221.0,
-              idle_rpm: 600.0,
+          idle_rpm: 600.0,
           gear_ration:3.46,
           drive_train_layout:DriveTrainLayout::FWD,
           battery_capacity:0.9
@@ -151,13 +151,18 @@ impl TelementaryState {
           
       }
    }
-   pub fn idle_tick(&mut self, dt:f64){
-      self.elapsed_time += dt;
-      self.rpm = (self.elapsed_time * 6.0).sin() * 8.0;
-      self.speed_mps = 0.00;
-   }
-   /*  fn tick(&mut self, car:&CarProperty, throttle:f64, steering:f64, dt:f64 ) {
-    // where dt is the base time = 0.1 seconds
+  pub fn motion_event (&mut self){
+   if event::poll(Duration::from_millis(100)).unwrap_or(false){
     
-    } */
+        if let Ok(Event::Key(key)) = event::read() {
+    
+        if key.kind == KeyEventKind::Press && key.code == KeyCode::Up {
+       self.rpm = (self.rpm + 300.0).clamp(0.0, MAX_RPM - 50.0);
+    } else if key.kind == KeyEventKind::Press && key.code == KeyCode::Down {
+      self.rpm = (self.rpm - 150.0).clamp(0.0, self.rpm);
+    }
+    }
+   }
+  }
+   
 }

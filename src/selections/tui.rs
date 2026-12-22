@@ -1,8 +1,8 @@
 
 use inquire::{InquireError, Select};
-use crate::{properties::property_structure::{TelementaryState}, selections::terminal_theme::_burgundy_theme};
+use crate::{MAX_RPM, properties::property_structure::TelementaryState, selections::terminal_theme::_burgundy_theme};
 use std::{time::Duration, vec};
-use ratatui::{layout::Constraint::Percentage, style::{Color, Style}};
+use ratatui::{style::{Color, Style}};
 use crossterm::event::{self, Event::{self}, KeyCode, KeyEventKind};
 use ratatui::{
     layout::{Constraint, Direction, Layout},
@@ -13,8 +13,8 @@ pub enum CarMode {
     Driving,
     Idle,
 }
-const MAX_RPM:f64 = 1000.0;
-const MAX_SPEED:f64 = 220.0;
+
+// const MAX_SPEED:f64 = 220.0;
 pub fn run_menu () -> Option<String>{
 
   
@@ -54,7 +54,7 @@ pub fn choose_mercedes_model() -> Result<String, InquireError>{
      Ok(result.to_string())
     }
 
-pub fn launch_ratatui(mode:CarMode, telemetry:&TelementaryState){
+pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
  let mut terminal = ratatui::init();
  loop {
      terminal
@@ -106,13 +106,21 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&TelementaryState){
   ]).split(middle_chunk[2]);
   // center row split
 
+  // Calcualtions
+   telemetry.motion_event(); // This function updates the RPM
+      // widgets
       let rpm = Gauge::default()
-      .gauge_style(Color::Cyan)
-      .block(Block::bordered().title("RPM Guage").border_style(burgundy))
-      .ratio(telemetry.rpm / MAX_RPM)
+      .gauge_style(if telemetry.rpm >= 7200.0 {
+        Color::Red
+      } else {
+        Color::Cyan
+      })
+      .label(format!("{} / {} ", telemetry.rpm, MAX_RPM))
+      .block(Block::bordered().title("RPM Gauge").border_style(burgundy))
+      .ratio((telemetry.rpm / MAX_RPM).clamp(0.0, 1.0))
       .use_unicode(true);
       
-      let speed_guage = Gauge::default()
+      let speed_gauge = Gauge::default()
       .gauge_style(Color::Cyan)
       .block(Block::bordered().title("Speedometer").border_style(burgundy))
       .ratio(0.1) // The bar built
@@ -138,12 +146,12 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&TelementaryState){
       .block(Block::bordered().title("Live Telemetry").border_style(burgundy)); */
       let footer = Paragraph::new("press [q] to stop execution and return to car mode").block(Block::bordered().title("Controls")); 
     let tyre_pressure_monitor = Paragraph::new("PSI monitor").style(cyan_text).block(Block::bordered().border_style(burgundy).title("Tyre Pressure Monitor"));
-     let temperature_guage = Gauge::default()
+     let temperature_gauge = Gauge::default()
      .block(Block::bordered().title("Temperature scale").border_style(burgundy))
      .gauge_style(Color::Cyan)
      .ratio(0.6)
      .use_unicode(true);
-     let fuel_guage= Gauge::default()
+     let fuel_gauge= Gauge::default()
      .block(Block::bordered().title("Fuel Meter").border_style(burgundy)).gauge_style(Color::Cyan)
      .ratio(0.6)
      .use_unicode(true);
@@ -154,12 +162,12 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&TelementaryState){
       // frame.render_widget(body_text, chunks[1]);
       frame.render_widget(footer, chunks[2]);
       frame.render_widget(rpm, left_row[0]);
-      frame.render_widget(speed_guage, left_row[1]);
+      frame.render_widget(speed_gauge, left_row[1]);
       frame.render_widget(acceleration_header, acc_diff_split[0]);
       frame.render_widget(battery_life, battery_tyre_split[0]);
       frame.render_widget(tyre_pressure_monitor, battery_tyre_split[1]);
-      frame.render_widget(temperature_guage, guage_split[0]);
-      frame.render_widget(fuel_guage, guage_split[1]);
+      frame.render_widget(temperature_gauge, guage_split[0]);
+      frame.render_widget(fuel_gauge, guage_split[1]);
       frame.render_widget(diffrential_vectoring, acc_diff_split[1]);
      }).expect("Failed to draw frames");
   
