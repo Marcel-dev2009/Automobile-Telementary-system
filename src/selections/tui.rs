@@ -1,6 +1,6 @@
 
 use inquire::{InquireError, Select};
-use crate::{MAX_RPM, properties::property_structure::TelementaryState, selections::terminal_theme::_burgundy_theme};
+use crate:: {SPEED_CONVERSION_FACTOR, properties::property_structure::TelementaryState, selections::terminal_theme::_burgundy_theme};
 use std::{time::Duration, vec};
 use ratatui::{style::{Color, Style}};
 use crossterm::event::{self, Event::{self}, KeyCode, KeyEventKind};
@@ -14,7 +14,7 @@ pub enum CarMode {
     Idle,
 }
 
-// const MAX_SPEED:f64 = 220.0;
+// consttelemetry.max_speed:f64 = 220.0;
 pub fn run_menu () -> Option<String>{
 
   
@@ -107,23 +107,28 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
   // center row split
 
   // Calcualtions
-   telemetry.motion_event(); // This function updates the RPM
+   telemetry.motion_event(); // This function implements the interactivity of the gauges and meters
       // widgets
       let rpm = Gauge::default()
-      .gauge_style(if telemetry.rpm >= 7200.0 {
+      .gauge_style(if telemetry.rpm >= (telemetry.max_rpm - 60.0){
         Color::Red
       } else {
         Color::Cyan
       })
-      .label(format!("{} / {} ", telemetry.rpm, MAX_RPM))
+      .label(format!("{} / {} ", telemetry.rpm, telemetry.max_rpm))
       .block(Block::bordered().title("RPM Gauge").border_style(burgundy))
-      .ratio((telemetry.rpm / MAX_RPM).clamp(0.0, 1.0))
+      .ratio((telemetry.rpm / telemetry.max_rpm).clamp(0.0, 1.0))
       .use_unicode(true);
       
-      let speed_gauge = Gauge::default()
-      .gauge_style(Color::Cyan)
+      let speed_meter = Gauge::default()
+      .gauge_style(if telemetry.speed_mps >= telemetry.max_speed {
+        Color::Red
+      } else{
+        Color::Cyan
+      })
+      .label(format!("{} / {} (m/s) || {} / {} (km/h)", telemetry.speed_mps,telemetry.max_speed, (telemetry.speed_mps * SPEED_CONVERSION_FACTOR), (telemetry.max_speed * SPEED_CONVERSION_FACTOR)))
       .block(Block::bordered().title("Speedometer").border_style(burgundy))
-      .ratio(0.1) // The bar built
+      .ratio(telemetry.speed_mps /telemetry.max_speed) // The bar built
       .use_unicode(true);
       let battery_life = Paragraph::new("BATTERY_CAPACITY")
       .style(cyan_text)
@@ -162,7 +167,7 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
       // frame.render_widget(body_text, chunks[1]);
       frame.render_widget(footer, chunks[2]);
       frame.render_widget(rpm, left_row[0]);
-      frame.render_widget(speed_gauge, left_row[1]);
+      frame.render_widget(speed_meter, left_row[1]);
       frame.render_widget(acceleration_header, acc_diff_split[0]);
       frame.render_widget(battery_life, battery_tyre_split[0]);
       frame.render_widget(tyre_pressure_monitor, battery_tyre_split[1]);
