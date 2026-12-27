@@ -1,8 +1,6 @@
-
 use inquire::{InquireError, Select};
-use std::thread;
 use crate::{MAX_TEMPT, ROOM_TEMPT, SPEED_CONVERSION_FACTOR, TEMPT_CONVERSION_FACTOR, properties::property_structure::TelementaryState, selections::terminal_theme::_burgundy_theme};
-use std::{time::Duration, vec};
+use std::{time::{Duration, Instant}, vec};
 use ratatui::{style::{Color, Style}};
 use crossterm::event::{self, Event::{self}, KeyCode, KeyEventKind};
 use ratatui::{
@@ -14,7 +12,48 @@ pub enum CarMode {
     Driving,
     Idle,
 }
-
+struct StopWatch {
+  start_time:Option<Instant>,
+  accumulated:Duration,
+  laps:Vec<Duration>
+}
+impl StopWatch {
+    fn new(&mut self) -> Self {
+      Self {
+        start_time:None,
+        accumulated:Duration::ZERO,
+        laps:Vec::new()
+      }
+    }
+    fn toggle (&mut self){
+      if let Some(start) = self.start_time.take(){
+        self.accumulated += start.elapsed()
+      } else {
+          self.start_time = Some(Instant::now())
+      }
+    }
+    fn reset(&mut self) {
+     self.start_time = None;
+     self.accumulated = Duration::ZERO;
+     self.laps.clear();    
+    }
+    fn elapsed(&self) -> Duration {
+     match self.start_time {
+         Some(start) => self.accumulated + start.elapsed(),
+         None => self.accumulated,
+     }
+    }
+    fn record_lap(&mut self) {
+      let current = self.elapsed();
+      if current > Duration::ZERO{
+        self.laps.push(current);
+      }
+    
+    }
+      fn is_running(&self) -> bool {
+       self.start_time.is_some()
+      }
+}
 // consttelemetry.max_speed:f64 = 220.0;
 pub fn run_menu () -> Option<String>{
 
@@ -104,6 +143,7 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
   .constraints([
     Constraint::Percentage(25),
     Constraint::Percentage(25),
+    Constraint::Percentage(50)
   ]).split(middle_chunk[2]);
   // center row split
 
@@ -139,7 +179,9 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
         CarMode::Driving => "INFO: CAR IS ON DRIVE MODE",
         CarMode::Idle => "INFO: CAR MODE IS ON IDLE MODE",
       };
-
+    let timer = Paragraph::new("Timer")
+    .style(Color::Cyan);
+    
       let dash_board = Paragraph::new(mode_info.to_string())
       .style(cyan_text)
       .block(Block::bordered().title("Dashboard").border_style(burgundy));
@@ -148,9 +190,7 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
       let acceleration_header = Paragraph::new("Acceleration Curve")
       .style(cyan_text)
       .block(Block::bordered().title("Accleration and torque difffrentials").border_style(burgundy));
-  /*     let body_text = Paragraph::new(info_body)
-      .style(cyan_text)
-      .block(Block::bordered().title("Live Telemetry").border_style(burgundy)); */
+
       let footer = Paragraph::new("press [q] to stop execution and return to car mode").block(Block::bordered().title("Controls")); 
     let tyre_pressure_monitor = Paragraph::new("PSI monitor").style(cyan_text).block(Block::bordered().border_style(burgundy).title("Tyre Pressure Monitor"));
      let temperature_gauge = Gauge::default()
@@ -190,6 +230,7 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
       frame.render_widget(tyre_pressure_monitor, battery_tyre_split[1]);
       frame.render_widget(temperature_gauge, guage_split[0]);
       frame.render_widget(fuel_gauge, guage_split[1]);
+      frame.render_widget(timer, guage_split[2]);
       frame.render_widget(diffrential_vectoring, acc_diff_split[1]);
      }).expect("Failed to draw frames");
   
