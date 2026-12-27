@@ -1,10 +1,12 @@
 use std::time::Duration;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind};
+
+use crate::{MAX_TEMPT, ROOM_TEMPT};
 #[derive(Debug)]
 enum DriveTrainLayout {
-    AWD, // All wheel drive
-    RWD, // Rear wheel drive
-    FWD, // front wheel drive
+   Awd, // All wheel drive
+   Rwd, // Rear wheel drive
+    Fwd, // front wheel drive
     None, // 
 }
 #[derive(Debug)]
@@ -31,7 +33,7 @@ match model_name {
       max_rpm: 6500.0,
       max_speed: 69.44, // 250 km/h (electronically limited)
       gear_ration:3.07, // standard 9G-TRONIC final drive ratio; individual gear ratios span 5.35 in 1st gear down to 0.60 in 9th gear)
-      drive_train_layout:DriveTrainLayout::AWD, // 4MATIC 
+      drive_train_layout:DriveTrainLayout::Awd, // 4MATIC 
       battery_capacity:0.9, // in kWh - 48 volt EQ boost mild-hybrid lithium ion battery note that the S 580e plug-in hybrid version jumps to 21.96 kWh 
   },
   "Mercedes-Benz C-Class" => Self { 
@@ -42,7 +44,7 @@ match model_name {
           max_rpm: 6500.0,
           max_speed: 69.44, // 250 km/h (210 km/h / 58.33 m/s on standard US all-season tires)
           gear_ration: 2.87, // final drive ratio
-          drive_train_layout:DriveTrainLayout::RWD,
+          drive_train_layout:DriveTrainLayout::Rwd,
           battery_capacity:0.9
 },
  "Mercedes-Benz E-Class" => Self {
@@ -54,7 +56,7 @@ match model_name {
   max_speed: 69.44, // 250 km/h
   gear_ration:3.07,
 
-  drive_train_layout:DriveTrainLayout::AWD,
+  drive_train_layout:DriveTrainLayout::Awd,
   battery_capacity:0.9
  },
  "Mercedes-Benz GLC" => Self{
@@ -65,7 +67,7 @@ match model_name {
     max_rpm: 6500.0,
     max_speed: 66.67, // 240 km/h (SUV aerodynamic/tire limiter)
     gear_ration:3.27,
-    drive_train_layout:DriveTrainLayout::AWD,
+    drive_train_layout:DriveTrainLayout::Awd,
     battery_capacity:0.9
  },
  "Mercedes-Benz CLA" => Self {
@@ -76,7 +78,7 @@ match model_name {
           max_rpm: 6500.0,
           max_speed: 69.44, // 250 km/h (CLA 250 European spec; 209 km/h / 58.06 m/s US spec)
           gear_ration:3.46,
-          drive_train_layout:DriveTrainLayout::FWD,
+          drive_train_layout:DriveTrainLayout::Fwd,
           battery_capacity:0.9
  },
  "BMW 3 Series" => Self {
@@ -87,7 +89,7 @@ match model_name {
   max_rpm: 7000.0,
   max_speed: 69.44, // 250 km/h (with performance tires; 210 km/h / 58.33 m/s standard)
   gear_ration:2.81,
-  drive_train_layout:DriveTrainLayout::RWD,
+  drive_train_layout:DriveTrainLayout::Rwd,
   battery_capacity:0.8
  },
  "BMW 5 Series" => Self {
@@ -98,7 +100,7 @@ match model_name {
     max_rpm: 7000.0,
     max_speed: 69.44, // 250 km/h
     gear_ration:3.08,
-    drive_train_layout:DriveTrainLayout::RWD,
+    drive_train_layout:DriveTrainLayout::Rwd,
     battery_capacity:0.9     
  },
  "BMW X3 (Luxury SUV)" => Self {
@@ -109,7 +111,7 @@ match model_name {
     max_rpm: 7000.0,
     max_speed: 66.67, // 240 km/h (xDrive30i top speed)
     gear_ration:3.38,
-    drive_train_layout:DriveTrainLayout::AWD,
+    drive_train_layout:DriveTrainLayout::Awd,
     battery_capacity:0.9     
  },
  "BMW X5 (Midsize Luxury SUV)" => Self {
@@ -120,7 +122,7 @@ match model_name {
     max_rpm: 7000.0,
     max_speed: 69.44, // 250 km/h (with M Sport / performance tires; 210 km/h / 58.33 m/s standard)
     gear_ration:3.15,
-    drive_train_layout:DriveTrainLayout::RWD,
+    drive_train_layout:DriveTrainLayout::Rwd,
     battery_capacity:0.9     
  },
  "BMW 7 Series (Full-Size Flagship Sedan)" => Self {
@@ -131,7 +133,7 @@ match model_name {
     max_rpm: 7000.0,
     max_speed: 69.44, // 250 km/h (electronically limited)
     gear_ration:3.08,
-    drive_train_layout:DriveTrainLayout::RWD,
+    drive_train_layout:DriveTrainLayout::Rwd,
     battery_capacity:0.9     
  },
  _ => Self {
@@ -162,6 +164,7 @@ pub struct TelementaryState {
  pub  max_rpm:f64,
  pub max_speed:f64,
  pub wheel_torque:[f64; 4],
+ pub engine_tempt: f64,
  pub  tyre_pressure:[f64; 4], // considers all four tyres starting from idle point
  pub battery_soc: f64,
  pub elapsed_time:f64, // in seconds, this helps me calculate accerlation curve 
@@ -175,6 +178,7 @@ impl TelementaryState {
       max_rpm: car.max_rpm,
       max_speed: car.max_speed,
       wheel_torque: [0.0; 4], 
+      engine_tempt: ROOM_TEMPT,
       tyre_pressure: [33.0; 4],
       battery_soc: 95.0,    
       elapsed_time: 0.00,
@@ -183,13 +187,11 @@ impl TelementaryState {
    }
   pub fn motion_event (&mut self){
    if event::poll(Duration::from_millis(100)).unwrap_or(false){
-    
         if let Ok(Event::Key(key)) = event::read() {
-    
         if key.kind == KeyEventKind::Press && key.code == KeyCode::Up {
        self.rpm = (self.rpm + 300.0).clamp(0.0, self.max_rpm- 50.0);
        self.speed_mps = (((self.speed_mps + 4.1) * 100.0).round() / 100.0)
-       .clamp(0.0, self.max_speed)
+       .clamp(0.0, self.max_speed);
     } else if key.kind == KeyEventKind::Press && key.code == KeyCode::Down {
       self.rpm = (self.rpm - 150.0).clamp(0.0, self.rpm);
       self.speed_mps = (((self.speed_mps- 2.05) * 100.0).round() / 100.0)
@@ -197,6 +199,19 @@ impl TelementaryState {
     }
     }
    }
+  }
+  pub fn motion_with_time(&mut self) {
+    loop {
+    self.elapsed_time += 0.5;
+    self.engine_tempt = (((self.engine_tempt + 0.01) * 100.0).round() / 100.0).clamp(self.engine_tempt, MAX_TEMPT);
+    self.rpm += 0.75;
+    if self.elapsed_time >= 10.0 {
+    break;
+    }
+    if self.engine_tempt == MAX_TEMPT {
+    self.engine_tempt = self.engine_tempt - 0.5;
+    }
+}
   }
    
 }

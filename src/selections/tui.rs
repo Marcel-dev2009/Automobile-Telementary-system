@@ -1,6 +1,7 @@
 
 use inquire::{InquireError, Select};
-use crate:: {SPEED_CONVERSION_FACTOR, properties::property_structure::TelementaryState, selections::terminal_theme::_burgundy_theme};
+use std::thread;
+use crate::{MAX_TEMPT, ROOM_TEMPT, SPEED_CONVERSION_FACTOR, TEMPT_CONVERSION_FACTOR, properties::property_structure::TelementaryState, selections::terminal_theme::_burgundy_theme};
 use std::{time::Duration, vec};
 use ratatui::{style::{Color, Style}};
 use crossterm::event::{self, Event::{self}, KeyCode, KeyEventKind};
@@ -108,6 +109,7 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
 
   // Calcualtions
    telemetry.motion_event(); // This function implements the interactivity of the gauges and meters
+   telemetry.motion_with_time();
       // widgets
       let rpm = Gauge::default()
       .gauge_style(if telemetry.rpm >= (telemetry.max_rpm - 60.0){
@@ -138,7 +140,7 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
         CarMode::Idle => "INFO: CAR MODE IS ON IDLE MODE",
       };
 
-      let dash_board = Paragraph::new(format!("{}", mode_info))
+      let dash_board = Paragraph::new(mode_info.to_string())
       .style(cyan_text)
       .block(Block::bordered().title("Dashboard").border_style(burgundy));
 
@@ -152,19 +154,34 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
       let footer = Paragraph::new("press [q] to stop execution and return to car mode").block(Block::bordered().title("Controls")); 
     let tyre_pressure_monitor = Paragraph::new("PSI monitor").style(cyan_text).block(Block::bordered().border_style(burgundy).title("Tyre Pressure Monitor"));
      let temperature_gauge = Gauge::default()
-     .block(Block::bordered().title("Temperature scale").border_style(burgundy))
-     .gauge_style(Color::Cyan)
-     .ratio(0.6)
+     .block(Block::bordered().title("Temperature scale").border_style(burgundy))  
+     .ratio(if telemetry.engine_tempt < MAX_TEMPT {
+      telemetry.engine_tempt / MAX_TEMPT
+     } else {
+         0.0
+     })
+     .label( if telemetry.engine_tempt < MAX_TEMPT {
+      format!("{} / {} () || {} / {} (K)", telemetry.engine_tempt, MAX_TEMPT, telemetry.engine_tempt + TEMPT_CONVERSION_FACTOR, MAX_TEMPT + TEMPT_CONVERSION_FACTOR)
+     } else {
+        String::from("Vehicle Engine approching critical Temperature!")
+     })
+   
+     .gauge_style(if telemetry.engine_tempt >= MAX_TEMPT {
+      Color::Red
+     } else {
+      Color::Cyan
+     })
      .use_unicode(true);
      let fuel_gauge= Gauge::default()
-     .block(Block::bordered().title("Fuel Meter").border_style(burgundy)).gauge_style(Color::Cyan)
+     .block(Block::bordered().title("Fuel Meter").border_style
+     (burgundy)).gauge_style(Color::Cyan)
      .ratio(0.6)
      .use_unicode(true);
      let diffrential_vectoring= Paragraph::new("Vector Difffrentials")
      .style(cyan_text)
      .block(Block::bordered().border_style(burgundy).title("Accleration curve"));
       frame.render_widget(dash_board, chunks[0]);
-      // frame.render_widget(body_text, chunks[1]);
+           // frame.render_widget(body_text, chunks[1]);
       frame.render_widget(footer, chunks[2]);
       frame.render_widget(rpm, left_row[0]);
       frame.render_widget(speed_meter, left_row[1]);
@@ -176,13 +193,13 @@ pub fn launch_ratatui(mode:CarMode, telemetry:&mut TelementaryState){
       frame.render_widget(diffrential_vectoring, acc_diff_split[1]);
      }).expect("Failed to draw frames");
   
-     if event::poll(Duration::from_millis(100)).unwrap_or(false){
-     if let Ok(Event::Key(key)) = event::read(){
-     if key.kind == KeyEventKind::Press && key.code == KeyCode::Char('q'){
+     if event::poll(Duration::from_millis(100)).unwrap_or(false) {
+     if let Ok(Event::Key(key)) = event::read() {
+     if key.kind == KeyEventKind::Press && key.code == KeyCode::Char('q') {
       break;
      }
      }
-     }
+  }
  }
  ratatui::restore(); 
 }
