@@ -54,6 +54,13 @@ impl StopWatch {
        self.start_time.is_some()
       }
 }
+fn format_duration(d:Duration) -> String {
+  let total_millis = d.as_millis();
+  let minutes = (total_millis / 60_000) % 60;
+  let seconds = (total_millis /  1000)  % 60;
+  let hundreths = (total_millis / 1000) / 10; 
+  format!("{:2}:{:2}.{:2}", minutes, seconds, hundreths)
+}
 // consttelemetry.max_speed:f64 = 220.0;
 pub fn run_menu () -> Option<String>{
 
